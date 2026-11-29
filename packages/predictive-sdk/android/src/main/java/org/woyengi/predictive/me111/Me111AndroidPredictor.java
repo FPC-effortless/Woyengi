@@ -68,6 +68,23 @@ public final class Me111AndroidPredictor implements AutoCloseable {
     }
 
     /**
+     * Read the committed local replay cursor so the app can rebuild the
+     * source-feature History after process restart without guessing.
+     * A cursor with owner -1 and lastHour -1 means no recurrent state exists.
+     * Corrupt or unreadable state propagates as IOException; it is never reset.
+     */
+    public SourceCursor persistedCursor() throws IOException {
+        synchronized (PROCESS_STATE_LOCK) {
+            ensureOpen();
+            Me111Contract.State state = stateStore.load();
+            if (state == null) {
+                return new SourceCursor(-1, -1L, 0L);
+            }
+            return new SourceCursor(state.owner, state.lastHour, state.count);
+        }
+    }
+
+    /**
      * Execute one strictly consecutive source hour and atomically persist the
      * returned recurrent state before exposing the forecast to the caller.
      *
@@ -166,6 +183,24 @@ public final class Me111AndroidPredictor implements AutoCloseable {
             closed = true;
             engine.close();
         }
+    }
+
+    /** Immutable app-private recurrent-state cursor for source-history replay. */
+    public static final class SourceCursor {
+        private final int owner;
+        private final long lastHour;
+        private final long eventCount;
+
+        private SourceCursor(int owner, long lastHour, long eventCount) {
+            this.owner = owner;
+            this.lastHour = lastHour;
+            this.eventCount = eventCount;
+        }
+
+        public int owner() { return owner; }
+        public long lastHour() { return lastHour; }
+        public long eventCount() { return eventCount; }
+        public boolean initialized() { return owner >= 0 && lastHour >= 0; }
     }
 
     /** Immutable typed advisory snapshot; array accessors always return copies. */
