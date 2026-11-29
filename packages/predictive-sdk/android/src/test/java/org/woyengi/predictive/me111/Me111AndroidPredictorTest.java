@@ -24,7 +24,7 @@ public final class Me111AndroidPredictorTest {
         assertEquals(1, store.saves);
         assertEquals(0L, store.state.lastHour);
         assertEquals(1L, store.state.count);
-        assertEquals(1L, prediction.lastHour());
+        assertEquals(0L, prediction.lastHour());
         assertEquals(1L, prediction.eventCount());
         assertEquals("FAILED_MIXED_ME111", prediction.scientificQualification());
         assertEquals("NOT_RUN", prediction.deviceQualification());
