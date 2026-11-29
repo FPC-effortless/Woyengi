@@ -1,0 +1,59 @@
+plugins {
+    id "com.android.library" version "8.9.2"
+}
+
+def tacRootValue = providers.gradleProperty("tacOsmSourceDir").orNull
+if (tacRootValue == null || tacRootValue.trim().isEmpty()) {
+    throw new GradleException("Pass -PtacOsmSourceDir pointing to the pinned TAC-OSM checkout")
+}
+
+def tacMe111Dir = file(
+    "${tacRootValue}/mobile/android/model01/sample-app/app/src/main/java/org/tacosm/mobile/me111"
+)
+def tacMe111Sources = [
+    "Me111Contract.java",
+    "Me111LocalEngine.java",
+    "Me111SourceFeatures.java",
+    "Me111FrozenFitStats.java",
+    "Me111StateCodec.java",
+    "Me111StateStore.java"
+]
+if (!tacMe111Dir.isDirectory()) {
+    throw new GradleException("Pinned TAC-OSM ME111 Java source directory is missing: ${tacMe111Dir}")
+}
+tacMe111Sources.each { sourceName ->
+    if (!new File(tacMe111Dir, sourceName).isFile()) {
+        throw new GradleException("Pinned TAC-OSM ME111 source is missing: ${sourceName}")
+    }
+}
+
+android {
+    namespace "org.woyengi.predictive.me111"
+    compileSdk 35
+
+    defaultConfig {
+        minSdk 26
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    sourceSets {
+        main {
+            java.srcDir(fileTree(dir: tacMe111Dir, includes: tacMe111Sources))
+        }
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    // The model session is created locally from an app-packaged asset.
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.23.2"
+    testImplementation "junit:junit:4.13.2"
+}
