@@ -5,7 +5,7 @@ TAC-OSM Java runtime source revision
 `eda076507f5762fa4413848cd3f0fd87a55c3681`. It does not copy the TAC model
 engine, preprocessor, contract or state codec into Woyengi. Gradle includes
 only the six reviewed source files from a separately checked-out TAC-OSM
-repository at that immutable commit. The Gradle build independently runs `git rev-parse` and rejects any source directory whose `HEAD` is not exactly the pinned commit, so a developer cannot accidentally compile a similarly named but unreviewed source tree.
+repository at that immutable commit. The Gradle build independently verifies `git rev-parse` and rejects a different `HEAD` or any modified/untracked file under the six-source directory, so a developer cannot accidentally compile a similarly named, changed or unreviewed source tree.
 
 ## Build the library from a fresh checkout
 
