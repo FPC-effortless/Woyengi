@@ -32,7 +32,7 @@ public final class Me111AndroidPredictor implements AutoCloseable {
     private final StateStorePort stateStore;
     private boolean closed;
 
-    private Me111AndroidPredictor(EnginePort engine, StateStorePort stateStore) {
+    Me111AndroidPredictor(EnginePort engine, StateStorePort stateStore) {
         if (engine == null || stateStore == null) {
             throw new IllegalArgumentException("local engine and state store are required");
         }
