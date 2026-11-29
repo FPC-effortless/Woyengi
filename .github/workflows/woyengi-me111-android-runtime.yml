@@ -74,3 +74,17 @@ jobs:
           fi
           grep -F "TAC-OSM source commit mismatch: expected eda076507f5762fa4413848cd3f0fd87a55c3681" \
             "$RUNNER_TEMP/wrong-tac-source.log"
+
+      - name: Reject modified files in the pinned TAC ME111 source tree
+        shell: bash
+        run: |
+          source_file="$GITHUB_WORKSPACE/tac-osm/mobile/android/model01/sample-app/app/src/main/java/org/tacosm/mobile/me111/Me111Contract.java"
+          printf '\n// uncommitted source mutation for provenance falsifier\n' >> "$source_file"
+          if gradle -p packages/predictive-sdk/android \
+            -PtacOsmSourceDir="$GITHUB_WORKSPACE/tac-osm" help --no-daemon \
+            > "$RUNNER_TEMP/dirty-tac-source.log" 2>&1; then
+            cat "$RUNNER_TEMP/dirty-tac-source.log"
+            echo "Expected Gradle to reject modified pinned TAC source files" >&2
+            exit 1
+          fi
+          grep -F "TAC-OSM ME111 source tree is dirty" "$RUNNER_TEMP/dirty-tac-source.log"
