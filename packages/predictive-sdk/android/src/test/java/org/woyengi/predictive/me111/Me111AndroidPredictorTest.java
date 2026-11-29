@@ -178,7 +178,7 @@ public final class Me111AndroidPredictorTest {
         store.failLoad = true;
         Me111AndroidPredictor predictor = predictor(new FakeEngine(), store);
 
-        expect(IOException.class, predictor::persistedCursor);
+        expect(IOException.class, () -> predictor.persistedCursor());
     }
 
     @Test
