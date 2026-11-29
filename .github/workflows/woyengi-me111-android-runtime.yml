@@ -1,0 +1,56 @@
+name: Woyengi ME111 Android runtime contract
+
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/me111-native-port-descriptors-20261122
+      - feat/me111-android-asset-gate-20261125
+    paths:
+      - 'packages/predictive-sdk/android/**'
+      - '.github/workflows/woyengi-me111-android-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-library:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Woyengi candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout immutable TAC-OSM runtime source
+        uses: actions/checkout@v4
+        with:
+          repository: FPC-effortless/TAC-OSM
+          ref: eda076507f5762fa4413848cd3f0fd87a55c3681
+          path: tac-osm
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platforms;android-35
+            build-tools;35.0.0
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Compile pinned native runtime and run adapter regressions
+        run: |
+          gradle -p packages/predictive-sdk/android \
+            -PtacOsmSourceDir="$GITHUB_WORKSPACE/tac-osm" \
+            testDebugUnitTest compileDebugJavaWithJavac --no-daemon
