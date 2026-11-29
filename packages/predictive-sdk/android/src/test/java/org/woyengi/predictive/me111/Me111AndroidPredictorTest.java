@@ -7,8 +7,8 @@ import java.io.IOException;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
 public final class Me111AndroidPredictorTest {
@@ -85,7 +85,7 @@ public final class Me111AndroidPredictorTest {
 
         assertEquals(1, engine.calls);
         assertEquals(0, store.saves);
-        assertEquals(null, store.state);
+        assertNull(store.state);
     }
 
     @Test
@@ -166,7 +166,7 @@ public final class Me111AndroidPredictorTest {
         engine.lastLocation[0] = -500f;
 
         assertArrayEquals(new float[] {1, 2, 3, 4, 5, 6}, prediction.logLocation(), 0f);
-        assertFalse(prediction.actionAuthority().contains("GRANTED"));
+        assertEquals("NOT_GRANTED", prediction.actionAuthority());
     }
 
     private static Me111AndroidPredictor predictor(FakeEngine engine, FakeStore store) {
