@@ -2,13 +2,37 @@ plugins {
     id "com.android.library" version "8.9.2"
 }
 
+def expectedTacCommit = "eda076507f5762fa4413848cd3f0fd87a55c3681"
 def tacRootValue = providers.gradleProperty("tacOsmSourceDir").orNull
 if (tacRootValue == null || tacRootValue.trim().isEmpty()) {
     throw new GradleException("Pass -PtacOsmSourceDir pointing to the pinned TAC-OSM checkout")
 }
 
-def tacMe111Dir = file(
-    "${tacRootValue}/mobile/android/model01/sample-app/app/src/main/java/org/tacosm/mobile/me111"
+def tacRoot = file(tacRootValue).canonicalFile
+if (!tacRoot.isDirectory()) {
+    throw new GradleException("TAC-OSM source checkout is not a directory: ${tacRoot}")
+}
+
+def tacCommitOutput
+def tacCommitExit
+try {
+    def tacCommitProcess = new ProcessBuilder(
+        "git", "-C", tacRoot.absolutePath, "rev-parse", "--verify", "HEAD^{commit}"
+    ).redirectErrorStream(true).start()
+    tacCommitOutput = tacCommitProcess.inputStream.getText("UTF-8").trim()
+    tacCommitExit = tacCommitProcess.waitFor()
+} catch (Exception error) {
+    throw new GradleException("Unable to verify the TAC-OSM source checkout commit", error)
+}
+if (tacCommitExit != 0 || tacCommitOutput != expectedTacCommit) {
+    throw new GradleException(
+        "TAC-OSM source commit mismatch: expected ${expectedTacCommit}, got ${tacCommitOutput ?: '<unavailable>'}"
+    )
+}
+
+def tacMe111Dir = new File(
+    tacRoot,
+    "mobile/android/model01/sample-app/app/src/main/java/org/tacosm/mobile/me111"
 )
 def tacMe111Sources = [
     "Me111Contract.java",
