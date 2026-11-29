@@ -172,3 +172,23 @@ On process restart, rebuild a new projector by replaying the same complete
 authorized local source archive from the origin through the last committed
 hour. The app must not resume with an empty projector History against a
 non-empty persisted recurrent state.
+
+
+### Process-restart cursor
+
+Before rebuilding source-feature History, inspect the committed local model
+cursor:
+
+```java
+Me111AndroidPredictor.SourceCursor cursor = predictor.persistedCursor();
+if (cursor.initialized()) {
+    // Require the same station/owner and replay original local rows from hour
+    // zero through cursor.lastHour() into a new Me111OriginalSourceProjector.
+} else {
+    // No recurrent state exists: begin the full model replay at hour zero.
+}
+```
+
+The cursor reports owner, last committed source hour and observed-event count.
+An unreadable/corrupt state throws; it is not represented as an uninitialized
+cursor and cannot trigger automatic reset.
