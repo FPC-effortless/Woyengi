@@ -146,6 +146,42 @@ public final class Me111AndroidPredictorTest {
     }
 
     @Test
+    public void persistedCursorReportsAnUninitializedStoreWithoutInventingHistory()
+        throws Exception {
+        Me111AndroidPredictor predictor = predictor(new FakeEngine(), new FakeStore());
+
+        Me111AndroidPredictor.SourceCursor cursor = predictor.persistedCursor();
+
+        assertEquals(-1, cursor.owner());
+        assertEquals(-1L, cursor.lastHour());
+        assertEquals(0L, cursor.eventCount());
+        assertTrue(!cursor.initialized());
+    }
+
+    @Test
+    public void persistedCursorReturnsTheExactOwnerAndReplayPosition() throws Exception {
+        FakeStore store = new FakeStore();
+        store.state = state(2, 10, 9);
+        Me111AndroidPredictor predictor = predictor(new FakeEngine(), store);
+
+        Me111AndroidPredictor.SourceCursor cursor = predictor.persistedCursor();
+
+        assertEquals(2, cursor.owner());
+        assertEquals(10L, cursor.lastHour());
+        assertEquals(9L, cursor.eventCount());
+        assertTrue(cursor.initialized());
+    }
+
+    @Test
+    public void persistedCursorPropagatesCorruptOrUnreadableState() throws Exception {
+        FakeStore store = new FakeStore();
+        store.failLoad = true;
+        Me111AndroidPredictor predictor = predictor(new FakeEngine(), store);
+
+        expect(IOException.class, predictor::persistedCursor);
+    }
+
+    @Test
     public void closePreventsFurtherInferenceAndClosesEngine() throws Exception {
         FakeEngine engine = new FakeEngine();
         Me111AndroidPredictor predictor = predictor(engine, new FakeStore());
