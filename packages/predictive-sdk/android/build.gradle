@@ -30,6 +30,27 @@ if (tacCommitExit != 0 || tacCommitOutput != expectedTacCommit) {
     )
 }
 
+def tacMe111RelativePath = "mobile/android/model01/sample-app/app/src/main/java/org/tacosm/mobile/me111"
+def tacStatusProcess
+def tacStatusOutput
+def tacStatusExit
+try {
+    tacStatusProcess = new ProcessBuilder(
+        "git", "-C", tacRoot.absolutePath,
+        "status", "--porcelain", "--untracked-files=all", "--", tacMe111RelativePath
+    ).redirectErrorStream(true).start()
+    tacStatusOutput = tacStatusProcess.inputStream.getText("UTF-8").trim()
+    tacStatusExit = tacStatusProcess.waitFor()
+} catch (Exception error) {
+    throw new GradleException("Unable to verify the TAC-OSM ME111 source working tree", error)
+}
+if (tacStatusExit != 0) {
+    throw new GradleException("Unable to inspect the TAC-OSM ME111 source working tree: ${tacStatusOutput}")
+}
+if (!tacStatusOutput.isEmpty()) {
+    throw new GradleException("TAC-OSM ME111 source tree is dirty: ${tacStatusOutput}")
+}
+
 def tacMe111Dir = new File(
     tacRoot,
     "mobile/android/model01/sample-app/app/src/main/java/org/tacosm/mobile/me111"
