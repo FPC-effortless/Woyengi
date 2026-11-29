@@ -141,3 +141,34 @@ paid work may later include device integration, optimization, deployment and
 independent evidence support. No per-inference hosted service, hidden remote
 embedding, remote state, speech service or fallback is permitted. No customer
 pilot, certification, source-rights approval or commercial release is claimed.
+
+
+## Woyengi-owned source projection entry point
+
+The library exposes `Me111OriginalSourceProjector` so the consuming Android
+app can perform the original row transformation locally without implementing
+the 13-channel preprocessing itself:
+
+```java
+Me111OriginalSourceProjector projector =
+    Me111OriginalSourceProjector.forStation("Aotizhongxin");
+
+// Feed authorized original rows in order, starting at 2013-03-01 00:00.
+Me111Contract.Event event = projector.encode(
+    timestamp,
+    originalElevenNumericColumns,
+    originalWindDirection
+);
+Me111AndroidPredictor.Prediction prediction = predictor.predict(event);
+```
+
+The projector uses the pinned original FIT-only moments and source encoder.
+It rejects unknown sites, malformed rows, non-hourly timestamps and gaps;
+invalid rows do not advance its age-history cursor. Its constructed tests
+verify the first 13/6 event shape and chronology behavior, not authentic
+publisher acquisition, rights, source completeness or model accuracy.
+
+On process restart, rebuild a new projector by replaying the same complete
+authorized local source archive from the origin through the last committed
+hour. The app must not resume with an empty projector History against a
+non-empty persisted recurrent state.
