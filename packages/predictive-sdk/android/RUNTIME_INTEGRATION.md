@@ -1,0 +1,143 @@
+# Woyengi Android ME111 runtime integration (review candidate)
+
+This Android library compiles the Woyengi-owned facade against the **exact**
+TAC-OSM Java runtime source revision
+`eda076507f5762fa4413848cd3f0fd87a55c3681`. It does not copy the TAC model
+engine, preprocessor, contract or state codec into Woyengi. Gradle includes
+only the six reviewed source files from a separately checked-out TAC-OSM
+repository at that immutable commit.
+
+## Build the library from a fresh checkout
+
+Requirements: JDK 17, Android SDK platform 35/build-tools 35.0.0, Gradle 8.11.1,
+and network access for build-time source/dependency retrieval. Customer
+inference itself does not need network access.
+
+From the Woyengi repository root:
+
+```bash
+git clone https://github.com/FPC-effortless/TAC-OSM.git tac-osm
+git -C tac-osm checkout --detach eda076507f5762fa4413848cd3f0fd87a55c3681
+gradle -p packages/predictive-sdk/android \
+  -PtacOsmSourceDir="$PWD/tac-osm" \
+  testDebugUnitTest compileDebugJavaWithJavac
+```
+
+The GitHub Actions workflow performs the same source-pinned checkout and
+build. No TAC credentials are persisted by the checkout step. The library
+does not contain the ONNX model asset; a consuming app must package the
+lawfully distributable exact model at
+`app/src/main/assets/tac_me111.onnx`. Missing or changed bytes fail closed.
+The model is not downloaded by this library.
+
+## Application integration
+
+The app must include this Android library, package the approved frozen asset,
+and call:
+
+```java
+try (Me111AndroidPredictor predictor = Me111AndroidPredictor.open(context)) {
+    // Build an original-source Me111Contract.Event locally.
+    // The first event for a new state must be archive hour 0.
+    Me111AndroidPredictor.Prediction forecast = predictor.predict(event);
+    float[] location = forecast.logLocation();
+    float[] leftScale = forecast.leftScale();
+    float[] rightScale = forecast.rightScale();
+}
+```
+
+The facade:
+- verifies the app-packaged ONNX bytes with the Woyengi SHA-256 gate before
+  opening the TAC local ONNX Runtime session (the TAC engine checks the digest
+  again);
+- uses ONNX Runtime Android CPU 1.23.2, with one intra-op and one inter-op
+  thread as set by the pinned upstream engine;
+- calls the source-pinned TAC engine in-process;
+- loads recurrent state from app-private atomic storage;
+- requires strictly consecutive hourly events and refuses a fresh state
+  unless the first event is archive hour 0;
+- commits the next state before returning a typed forecast;
+- fails closed on missing/corrupt/unreadable state, model errors, invalid
+  chronology, state-owner changes and failed state writes;
+- returns defensive copies of the six location and six positive left/right
+  scale values; and
+- exposes no action authority, remote fallback, HTTP client or hosted
+  inference integration.
+
+The library manifest adds no Internet permission. A consuming application's
+merged manifest and all other app components must still be inspected; this
+library alone cannot prove that the whole application has no network path.
+
+## Local preprocessing and state reconstruction
+
+The Gradle source set includes the pinned upstream
+`Me111FrozenFitStats` and `Me111SourceFeatures` classes. Use
+`Me111FrozenFitStats.newEncoder()` and
+`Me111SourceFeatures.beginningAtOriginalArchiveStart(owner)` on-device to
+convert authorized original PRSA rows into the exact 13-value/mask/age and
+six-clock event. FIT moments are frozen source constants; do not refit them
+on customer, validation or test data.
+
+The preprocessor requires complete, contiguous hourly source history beginning
+at 2013-03-01 00:00 for each station. Its age-tracking History is in memory and
+is not serialized by the upstream state store. After an app-process restart,
+the app must rebuild that History by replaying the same authorized local source
+archive from hour 0 through the persisted model state's last hour before
+submitting the next event. The recurrent model state is stored separately in
+one app-private file for one station/owner. This candidate is not a multi-site
+state manager; changing owner against an existing state fails closed.
+
+The caller must ensure the source archive is lawfully obtained, complete,
+chronological, correctly mapped to one original site and available locally.
+The frozen FIT statistics and preprocessing implementation establish
+transformation identity, not publisher-rights approval or authenticity of
+arbitrary caller-provided rows.
+
+## Model and qualification ledger
+
+| Property | Current evidence |
+|---|---|
+| Model | Original TAC-OSM ME111, seed 111001 |
+| Learned parameters | 104,663 (within the 95k–105k research rule) |
+| Original checkpoint SHA-256 | `337b882e9a10631dc85700846ef2b15ca8908699499668186ad3a248dc108449` |
+| ONNX SHA-256 | `dd65519a9e4f3388966538af53119b56e9292b46a9209d63ad4927b87f0a176b` |
+| Export | ONNX opset 18 |
+| Runtime dependency | ONNX Runtime Android CPU 1.23.2 |
+| Target device | Samsung Galaxy A07 SM-A075F, Android 16 |
+| Input | 13 standardized values, 13 masks, 13 ages, six clocks, one owner and hour |
+| State | Local 13-channel source sums/mass, 62-D evidence, 8×8 associative memory, count and last hour |
+| Output | Six log-location values and six left/right positive scales |
+| Units | Standardized log1p pollutant units, not raw pollutant concentrations |
+| Authority | Advisory only; no action/effect authority |
+| Historical science | FAILED/MIXED; do not promote |
+
+### Device evidence — not inferred from CI
+
+| Qualification | Status |
+|---|---|
+| Android library source compilation against pinned TAC source | CI check in this PR |
+| Constructed adapter/state tests | CI check in this PR |
+| Actual app APK packaging with lawfully supplied ONNX asset | NOT RUN |
+| Galaxy A07 ABI and operator support | NOT RUN |
+| Physical A07 numerical parity | NOT RUN |
+| Physical p50/p95 latency | NOT RUN |
+| Peak process RAM/PSS | NOT RUN |
+| Energy measurement | NOT RUN |
+| Airplane-mode plus socket/network trace | NOT RUN |
+| Physical process death/restart and state replay | NOT RUN |
+| iPhone 13 / iOS | NOT RUN |
+| Raspberry Pi 5 / embedded | NOT RUN |
+
+Historical host ONNX/PyTorch and Android emulator evidence in TAC-OSM PR #544
+is not physical Galaxy A07 evidence. ME111's original real-world scientific
+gate remains FAILED/MIXED, including undercoverage on PM2.5 and NO2. A
+successful runtime integration cannot justify a safety-critical or customer
+forecast claim.
+
+## Commercial boundary
+
+This is an open local-model + offline SDK integration candidate. Sustainable
+paid work may later include device integration, optimization, deployment and
+independent evidence support. No per-inference hosted service, hidden remote
+embedding, remote state, speech service or fallback is permitted. No customer
+pilot, certification, source-rights approval or commercial release is claimed.
