@@ -33,3 +33,19 @@ The verifier reads a bounded stream, rejects empty/oversized content, checks SHA
 This component only verifies model asset bytes. It does not implement preprocessing, embeddings, ONNX execution, recurrent-state updates/persistence, output calibration, speech, network isolation, source rights or scientific qualification. The caller must use an app-packaged local asset; an arbitrary caller-supplied stream is not proof of local origin. No model bytes are included in this repository increment.
 
 ME111 remains 104,663 learned parameters, within the 95k–105k research budget, but its original real-world scientific status remains **FAILED/MIXED**. Target device is Samsung Galaxy A07 SM-A075F / Android 16. Physical ONNX operator support, parity, p50/p95, peak RAM, energy, airplane-mode/network trace and restart/state replay remain **NOT RUN/BLOCKED**. iPhone 13 and Raspberry Pi 5 remain NOT RUN.
+
+
+## Native runtime integration
+
+The Woyengi-owned Android library now provides a typed facade over the
+source-pinned TAC-OSM ME111 ONNX engine and app-private recurrent-state store.
+See [RUNTIME_INTEGRATION.md](RUNTIME_INTEGRATION.md) for the Gradle build,
+immutable TAC source checkout, `Me111AndroidPredictor` API, replay constraints,
+and physical qualification ledger.
+
+The library verifies the packaged model asset before opening the upstream
+local ONNX Runtime CPU session. It commits the next recurrent state before
+returning a forecast and never resets corrupt/missing history silently.
+The app must provide the approved local ONNX asset and locally preprocessed
+source events. This is an Android library integration candidate, not a
+qualified APK or physical-device release.
