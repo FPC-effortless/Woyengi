@@ -12,6 +12,9 @@ import java.time.LocalDateTime;
  * The encoder and FIT-only moments are compiled from the immutable TAC-OSM
  * source revision. This class does not fetch, authenticate, license, or repair
  * source rows; callers must supply authorized original rows in exact order.
+ * ponytail: source History is reconstructed by replay after process restart;
+ * upgrade trigger: versioned per-owner preprocessor-state codec with replay
+ * parity and migration tests.
  */
 public final class Me111OriginalSourceProjector {
     private final String station;
