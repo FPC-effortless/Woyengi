@@ -59,7 +59,9 @@ public final class Me111AndroidPredictor implements AutoCloseable {
         // Woyengi's asset gate runs before the TAC engine creates its ONNX session.
         // The upstream engine independently verifies the same digest on load.
         try (InputStream asset = appContext.getAssets().open(Me111LocalEngine.ASSET_NAME)) {
-            Me111FrozenModelAsset.loadFrozen(asset);
+            // Stream the Woyengi preflight digest; the pinned engine loads the
+            // bytes once for ONNX Runtime and independently checks the digest.
+            Me111FrozenModelAsset.verifyFrozen(asset);
         }
 
         Me111LocalEngine localEngine = new Me111LocalEngine(appContext);

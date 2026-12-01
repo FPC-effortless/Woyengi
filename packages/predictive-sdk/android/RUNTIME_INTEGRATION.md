@@ -28,7 +28,10 @@ build. No TAC credentials are persisted by the checkout step. The library
 does not contain the ONNX model asset; a consuming app must package the
 lawfully distributable exact model at
 `app/src/main/assets/tac_me111.onnx`. Missing or changed bytes fail closed.
-The model is not downloaded by this library.
+The model is not downloaded by this library. The Woyengi pre-session integrity check
+uses a bounded 8 KiB streaming SHA-256 pass and does not allocate a second
+model-sized byte array; the pinned engine then loads the model bytes once for
+ONNX Runtime and independently verifies the same digest.
 
 ## Application integration
 

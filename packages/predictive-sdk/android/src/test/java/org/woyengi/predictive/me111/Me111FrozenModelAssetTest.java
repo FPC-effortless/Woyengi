@@ -24,7 +24,13 @@ public final class Me111FrozenModelAssetTest {
         rejectsMalformedExpectedDigest();
         rejectsNonAsciiDigestAndUnboundedLimit();
         rejectsNullInput();
-        System.out.println("ME111_MODEL_ASSET_TESTS=12 PASS");
+        streamingVerifierAcceptsExactBytesWithoutRetainingModelBuffer();
+        streamingVerifierRejectsWrongDigest();
+        streamingVerifierAcceptsExactByteLimit();
+        streamingVerifierRejectsOversizedAndEmptyAssets();
+        streamingVerifierHandlesZeroProgressStreams();
+        publicStreamingVerifierRejectsNonFrozenBytes();
+        System.out.println("ME111_MODEL_ASSET_TESTS=18 PASS");
     }
 
     private static void verifiesExactBytesAndReturnsDefensiveCopies() throws Exception {
@@ -119,6 +125,57 @@ public final class Me111FrozenModelAssetTest {
         expect(IllegalArgumentException.class, () -> Me111FrozenModelAsset.loadFrozen(null));
     }
 
+    private static void streamingVerifierAcceptsExactBytesWithoutRetainingModelBuffer()
+            throws Exception {
+        byte[] fixture = new byte[24_000];
+        for (int i = 0; i < fixture.length; i++) fixture[i] = (byte) (i * 31);
+        String expected = sha256(fixture);
+        TrackingStream stream = new TrackingStream(fixture);
+
+        String actual = Me111FrozenModelAsset.verifyAndDigest(stream, expected, fixture.length);
+
+        check(expected.equals(actual), "streaming digest must match exact input bytes");
+        check(!stream.closed, "streaming verifier must leave caller-owned stream open");
+        check(stream.maximumRequestedRead <= 8_192,
+            "streaming verifier must use only its bounded 8 KiB read buffer");
+    }
+
+    private static void streamingVerifierRejectsWrongDigest() throws Exception {
+        byte[] fixture = "wrong streaming model".getBytes(StandardCharsets.UTF_8);
+        expect(SecurityException.class, () -> Me111FrozenModelAsset.verifyAndDigest(
+            new ByteArrayInputStream(fixture), repeat('0', 64), 128));
+    }
+
+    private static void streamingVerifierAcceptsExactByteLimit() throws Exception {
+        byte[] fixture = new byte[] {9, 8, 7, 6, 5, 4, 3, 2};
+        check(Me111FrozenModelAsset.verifyAndDigest(
+            new ByteArrayInputStream(fixture), sha256(fixture), fixture.length).equals(sha256(fixture)),
+            "streaming verifier must accept an asset exactly at its byte limit");
+    }
+
+    private static void streamingVerifierRejectsOversizedAndEmptyAssets() throws Exception {
+        byte[] oversized = new byte[9];
+        expect(IOException.class, () -> Me111FrozenModelAsset.verifyAndDigest(
+            new ByteArrayInputStream(oversized), sha256(oversized), 8));
+        expect(IOException.class, () -> Me111FrozenModelAsset.verifyAndDigest(
+            new ByteArrayInputStream(new byte[0]), sha256(new byte[0]), 8));
+    }
+
+    private static void streamingVerifierHandlesZeroProgressStreams() throws Exception {
+        byte[] fixture = "streaming-zero-progress".getBytes(StandardCharsets.UTF_8);
+        String actual = Me111FrozenModelAsset.verifyAndDigest(
+            new ZeroProgressOnce(fixture), sha256(fixture), 128);
+        check(actual.equals(sha256(fixture)),
+            "streaming verifier must recover from a zero-progress read");
+    }
+
+    private static void publicStreamingVerifierRejectsNonFrozenBytes() throws Exception {
+        byte[] fixture = "constructed bytes are not the frozen ONNX model"
+            .getBytes(StandardCharsets.UTF_8);
+        expect(SecurityException.class, () -> Me111FrozenModelAsset.verifyFrozen(
+            new ByteArrayInputStream(fixture)));
+    }
+
     private static String sha256(byte[] bytes) throws Exception {
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
         char[] digits = "0123456789abcdef".toCharArray();
@@ -154,6 +211,25 @@ public final class Me111FrozenModelAssetTest {
 
     private interface ThrowingRunnable {
         void run() throws Exception;
+    }
+
+    private static final class TrackingStream extends ByteArrayInputStream {
+        int maximumRequestedRead;
+        boolean closed;
+
+        TrackingStream(byte[] bytes) {
+            super(bytes);
+        }
+
+        @Override public int read(byte[] bytes, int offset, int length) {
+            maximumRequestedRead = Math.max(maximumRequestedRead, length);
+            return super.read(bytes, offset, length);
+        }
+
+        @Override public void close() throws IOException {
+            closed = true;
+            super.close();
+        }
     }
 
     private static final class ZeroProgressOnce extends InputStream {

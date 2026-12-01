@@ -46,7 +46,10 @@ station/owner; changing owners fails closed.
 - Authority: advisory only; no action authority.
 
 The library manifest adds no Internet permission and the implementation has no
-HTTP client, hosted inference, remote embeddings, remote state or fallback.
+HTTP client, hosted inference, remote embeddings, remote state or fallback. The
+pre-session Woyengi asset check streams SHA-256 through an 8 KiB buffer (4 MB
+maximum) without retaining a second model-sized byte array; the pinned TAC
+engine then loads the asset once for ONNX Runtime and independently verifies it.
 The consuming application's merged manifest and airplane-mode/network trace
 still require independent verification.
 
