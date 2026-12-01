@@ -58,7 +58,10 @@ still require independent verification.
 See [RUNTIME_INTEGRATION.md](RUNTIME_INTEGRATION.md) for the source-pinned
 Gradle build, CI command, state recovery and qualification contract.
 
-Constructed JVM tests do not include the model asset or execute ONNX. Physical
+Gradle's `testDebugUnitTest` discovers 18 JUnit asset-gate tests, 14
+predictor tests and four source-projector tests. The asset tests cover both
+buffered loading and the streaming preflight path. Constructed JVM tests do
+not include the model asset or execute ONNX. Physical
 A07 operator support, numerical parity, p50/p95 latency, peak RAM, energy,
 airplane-mode/network trace and physical restart/replay are NOT RUN. iPhone 13
 and Raspberry Pi 5 are NOT RUN. Original ME111 scientific status remains
