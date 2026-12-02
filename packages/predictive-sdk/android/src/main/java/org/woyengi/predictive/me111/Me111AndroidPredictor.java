@@ -33,7 +33,9 @@ public final class Me111AndroidPredictor implements AutoCloseable {
 
     private final EnginePort engine;
     private final StateStorePort stateStore;
+    private boolean closeAttempted;
     private boolean closed;
+    private Exception closeFailure;
 
     Me111AndroidPredictor(EnginePort engine, StateStorePort stateStore) {
         if (engine == null || stateStore == null) {
@@ -176,8 +178,8 @@ public final class Me111AndroidPredictor implements AutoCloseable {
     }
 
     private void ensureOpen() {
-        if (closed) {
-            throw new IllegalStateException("ME111 local predictor is closed");
+        if (closeAttempted) {
+            throw new IllegalStateException("ME111 local predictor is closed or close failed");
         }
     }
 
@@ -185,8 +187,19 @@ public final class Me111AndroidPredictor implements AutoCloseable {
     public void close() throws Exception {
         synchronized (PROCESS_STATE_LOCK) {
             if (closed) return;
-            closed = true;
-            engine.close();
+            if (closeFailure != null) throw closeFailure;
+
+            // Once native shutdown starts, inference is permanently disabled.
+            // Do not retry a possibly partial native close; preserve its failure
+            // so a repeated close cannot falsely report successful cleanup.
+            closeAttempted = true;
+            try {
+                engine.close();
+                closed = true;
+            } catch (Exception failure) {
+                closeFailure = failure;
+                throw failure;
+            }
         }
     }
 
