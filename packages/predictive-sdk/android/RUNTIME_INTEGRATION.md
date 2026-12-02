@@ -65,6 +65,10 @@ The facade:
 - commits the next state before returning a typed forecast;
 - fails closed on missing/corrupt/unreadable state, model errors, invalid
   chronology, state-owner changes and failed state writes;
+- disables inference as soon as native shutdown is attempted; if shutdown throws,
+  preserves and rethrows the original close failure on later close calls rather
+  than silently reporting successful cleanup (it does not retry a potentially
+  partial native shutdown);
 - returns defensive copies of the six location and six positive left/right
   scale values; and
 - exposes no action authority, remote fallback, HTTP client or hosted
