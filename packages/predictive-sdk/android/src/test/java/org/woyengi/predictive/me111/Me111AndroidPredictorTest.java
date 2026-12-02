@@ -193,6 +193,36 @@ public final class Me111AndroidPredictorTest {
     }
 
     @Test
+    public void closeFailureRemainsObservableAndPreventsFurtherInference() throws Exception {
+        FakeEngine engine = new FakeEngine();
+        engine.failClose = true;
+        Me111AndroidPredictor predictor = predictor(engine, new FakeStore());
+
+        IOException firstFailure = null;
+        try {
+            predictor.close();
+            fail("close failure must be propagated");
+        } catch (IOException actual) {
+            firstFailure = actual;
+        }
+
+        assertTrue(firstFailure == engine.closeFailure);
+        expect(IllegalStateException.class, () -> predictor.predict(event(0, 0, true)));
+
+        IOException repeatedFailure = null;
+        try {
+            predictor.close();
+            fail("a repeated close must not silently report success after failed cleanup");
+        } catch (IOException actual) {
+            repeatedFailure = actual;
+        }
+
+        assertTrue(repeatedFailure == firstFailure);
+        assertEquals(1, engine.closeCalls);
+        assertTrue(!engine.closed);
+    }
+
+    @Test
     public void engineOutputsAreDetachedFromItsMutableBuffers() throws Exception {
         FakeEngine engine = new FakeEngine();
         FakeStore store = new FakeStore();
