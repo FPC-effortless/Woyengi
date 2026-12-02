@@ -277,7 +277,10 @@ public final class Me111AndroidPredictorTest {
         int calls;
         boolean fail;
         boolean wrongNextHour;
+        boolean failClose;
         boolean closed;
+        int closeCalls;
+        final IOException closeFailure = new IOException("constructed engine close failure");
         float[] lastLocation = new float[] {1, 2, 3, 4, 5, 6};
 
         @Override
@@ -299,7 +302,9 @@ public final class Me111AndroidPredictorTest {
         }
 
         @Override
-        public void close() {
+        public void close() throws IOException {
+            closeCalls++;
+            if (failClose) throw closeFailure;
             closed = true;
         }
     }
