@@ -58,9 +58,11 @@ still require independent verification.
 See [RUNTIME_INTEGRATION.md](RUNTIME_INTEGRATION.md) for the source-pinned
 Gradle build, CI command, state recovery and qualification contract.
 
-Gradle's `testDebugUnitTest` discovers 18 JUnit asset-gate tests, 14
+Gradle's `testDebugUnitTest` discovers 18 JUnit asset-gate tests, 15
 predictor tests and four source-projector tests. The asset tests cover both
-buffered loading and the streaming preflight path. Constructed JVM tests do
+buffered loading and the streaming preflight path. Predictor lifecycle tests also
+verify that a native shutdown failure remains observable, prevents later inference,
+and is not silently converted into successful cleanup. Constructed JVM tests do
 not include the model asset or execute ONNX. Physical
 A07 operator support, numerical parity, p50/p95 latency, peak RAM, energy,
 airplane-mode/network trace and physical restart/replay are NOT RUN. iPhone 13
