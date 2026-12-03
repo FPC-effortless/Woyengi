@@ -25,7 +25,7 @@ gradle -p packages/predictive-sdk/android \
 
 The GitHub Actions workflow performs the same source-pinned checkout and
 build. Gradle's `testDebugUnitTest` discovers the 18 JUnit asset-gate tests,
-14 predictor tests and four source-projector tests; the asset test suite is
+15 predictor tests and four source-projector tests; the asset test suite is
 not a standalone `main` that can silently be skipped by Gradle. No TAC
 credentials are persisted by the checkout step. The library
 does not contain the ONNX model asset; a consuming app must package the
