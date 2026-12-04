@@ -16,7 +16,7 @@ import java.io.InputStream;
  * This class has no HTTP client, remote inference path, or fallback.
  *
  * The caller must supply source-faithful, locally preprocessed ME111 events.
- * ponytail: one station per installation with full source-history replay;
+ * Limitations: one station per installation with full source-history replay;
  * upgrade trigger: reviewed per-owner atomic state storage and a versioned,
  * provenance-bound preprocessor checkpoint with restart/parity tests.
  * Use the pinned Me111FrozenFitStats/Me111SourceFeatures source classes for
