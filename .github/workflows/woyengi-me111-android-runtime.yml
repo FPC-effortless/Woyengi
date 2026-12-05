@@ -1,0 +1,90 @@
+name: Woyengi ME111 Android runtime contract
+
+on:
+  pull_request:
+    branches:
+      - main
+      - fix/me111-native-port-descriptors-20261122
+      - feat/me111-android-asset-gate-20261125
+    paths:
+      - 'packages/predictive-sdk/android/**'
+      - '.github/workflows/woyengi-me111-android-runtime.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-library:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Woyengi candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout immutable TAC-OSM runtime source
+        uses: actions/checkout@v4
+        with:
+          repository: FPC-effortless/TAC-OSM
+          ref: eda076507f5762fa4413848cd3f0fd87a55c3681
+          path: tac-osm
+          persist-credentials: false
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install pinned Android platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Compile pinned native runtime and run adapter regressions
+        run: |
+          gradle -p packages/predictive-sdk/android \
+            -PtacOsmSourceDir="$GITHUB_WORKSPACE/tac-osm" \
+            testDebugUnitTest compileDebugJavaWithJavac --no-daemon
+
+      - name: Reject a mismatched TAC source checkout
+        shell: bash
+        run: |
+          wrong="$RUNNER_TEMP/tac-osm-wrong"
+          mkdir -p "$wrong"
+          git -C "$wrong" init --quiet
+          git -C "$wrong" config user.name "Woyengi CI"
+          git -C "$wrong" config user.email "woyengi-ci@example.invalid"
+          git -C "$wrong" commit --allow-empty --quiet -m "wrong source revision"
+          if gradle -p packages/predictive-sdk/android \
+            -PtacOsmSourceDir="$wrong" help --no-daemon \
+            > "$RUNNER_TEMP/wrong-tac-source.log" 2>&1; then
+            cat "$RUNNER_TEMP/wrong-tac-source.log"
+            echo "Expected Gradle to reject the mismatched TAC source revision" >&2
+            exit 1
+          fi
+          grep -F "TAC-OSM source commit mismatch: expected eda076507f5762fa4413848cd3f0fd87a55c3681" \
+            "$RUNNER_TEMP/wrong-tac-source.log"
+
+      - name: Reject modified files in the pinned TAC ME111 source tree
+        shell: bash
+        run: |
+          source_file="$GITHUB_WORKSPACE/tac-osm/mobile/android/model01/sample-app/app/src/main/java/org/tacosm/mobile/me111/Me111Contract.java"
+          printf '\n// uncommitted source mutation for provenance falsifier\n' >> "$source_file"
+          if gradle -p packages/predictive-sdk/android \
+            -PtacOsmSourceDir="$GITHUB_WORKSPACE/tac-osm" help --no-daemon \
+            > "$RUNNER_TEMP/dirty-tac-source.log" 2>&1; then
+            cat "$RUNNER_TEMP/dirty-tac-source.log"
+            echo "Expected Gradle to reject modified pinned TAC source files" >&2
+            exit 1
+          fi
+          grep -F "TAC-OSM ME111 source tree is dirty" "$RUNNER_TEMP/dirty-tac-source.log"
