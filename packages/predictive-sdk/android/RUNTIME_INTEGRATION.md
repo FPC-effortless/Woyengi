@@ -121,6 +121,34 @@ arbitrary caller-provided rows.
 | Authority | Advisory only; no action/effect authority |
 | Historical science | FAILED/MIXED; do not promote |
 
+### Consuming-app offline permission audit
+
+The library manifest intentionally declares no `android.permission.INTERNET`, but
+Android merges permissions from every app dependency. Therefore this library
+manifest alone is not an offline-app guarantee. Before accepting a consuming
+APK, inspect the **final packaged APK**, not just this library:
+
+```bash
+APK=app/build/outputs/apk/debug/app-debug.apk
+AAPT="${ANDROID_HOME}/build-tools/35.0.0/aapt"
+test -f "$APK"
+"$AAPT" dump permissions "$APK" | tee /tmp/woyengi-apk-permissions.txt
+if grep -Fq 'android.permission.INTERNET' /tmp/woyengi-apk-permissions.txt; then
+  echo "FAIL: consuming APK requests INTERNET permission" >&2
+  exit 1
+fi
+echo "PASS: consuming APK does not request INTERNET permission"
+```
+
+Run this against the exact APK whose SHA-256 is recorded in the qualification
+receipt. If the build uses a different output path, set `APK` accordingly.
+A PASS establishes only that the inspected APK does not request Android's
+general Internet permission; it does **not** prove absence of all local
+network interfaces, exported components, IPC bridges, VPN/privileged paths,
+or runtime network attempts. The physical airplane-mode/socket trace and
+independent application review below remain mandatory. Never infer this result
+from the Android library manifest or a JVM test.
+
 ### Device evidence — not inferred from CI
 
 | Qualification | Status |
