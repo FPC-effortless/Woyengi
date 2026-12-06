@@ -129,11 +129,16 @@ manifest alone is not an offline-app guarantee. Before accepting a consuming
 APK, inspect the **final packaged APK**, not just this library:
 
 ```bash
+set -euo pipefail
 APK=app/build/outputs/apk/debug/app-debug.apk
 AAPT="${ANDROID_HOME}/build-tools/35.0.0/aapt"
+PERMISSIONS=/tmp/woyengi-apk-permissions.txt
+
 test -f "$APK"
-"$AAPT" dump permissions "$APK" | tee /tmp/woyengi-apk-permissions.txt
-if grep -Fq 'android.permission.INTERNET' /tmp/woyengi-apk-permissions.txt; then
+test -x "$AAPT"
+sha256sum "$APK"
+"$AAPT" dump permissions "$APK" > "$PERMISSIONS"
+if grep -Fq 'android.permission.INTERNET' "$PERMISSIONS"; then
   echo "FAIL: consuming APK requests INTERNET permission" >&2
   exit 1
 fi
