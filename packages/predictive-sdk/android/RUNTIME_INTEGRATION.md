@@ -129,21 +129,24 @@ manifest alone is not an offline-app guarantee. Before accepting a consuming
 APK, inspect the **final packaged APK**, not just this library:
 
 ```bash
-set -euo pipefail
-APK=app/build/outputs/apk/debug/app-debug.apk
-AAPT="${ANDROID_HOME}/build-tools/35.0.0/aapt"
-PERMISSIONS=/tmp/woyengi-apk-permissions.txt
-
-test -f "$APK"
-test -x "$AAPT"
-sha256sum "$APK"
-"$AAPT" dump permissions "$APK" > "$PERMISSIONS"
-if grep -Fq 'android.permission.INTERNET' "$PERMISSIONS"; then
-  echo "FAIL: consuming APK requests INTERNET permission" >&2
-  exit 1
-fi
-echo "PASS: consuming APK does not request INTERNET permission"
+python3 packages/predictive-sdk/android/tools/audit_apk_permissions.py \
+  --apk app/build/outputs/apk/debug/app-debug.apk \
+  --aapt "${ANDROID_HOME}/build-tools/35.0.0/aapt"
 ```
+
+The auditor emits a JSON receipt containing the exact APK SHA-256, captured
+permission inventory and an explicit `PARTIAL_PERMISSION_CHECK_ONLY` scope.
+It exits nonzero if the APK or executable `aapt` is missing, inspection fails,
+or the final APK declares `android.permission.INTERNET`. Run its regression
+tests with:
+
+```bash
+python3 -m unittest discover \
+  -s packages/predictive-sdk/android/tools/tests -v
+```
+
+The tests use constructed APK bytes and a fake `aapt`; they verify the audit
+logic, not a real Android package or physical device.
 
 Run this against the exact APK whose SHA-256 is recorded in the qualification
 receipt. If the build uses a different output path, set `APK` accordingly.
