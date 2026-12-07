@@ -56,6 +56,11 @@ jobs:
             -PtacOsmSourceDir="$GITHUB_WORKSPACE/tac-osm" \
             testDebugUnitTest compileDebugJavaWithJavac --no-daemon
 
+      - name: Test fail-closed final APK permission auditor
+        run: |
+          python3 -m unittest discover \
+            -s packages/predictive-sdk/android/tools/tests -v
+
       - name: Reject a mismatched TAC source checkout
         shell: bash
         run: |
