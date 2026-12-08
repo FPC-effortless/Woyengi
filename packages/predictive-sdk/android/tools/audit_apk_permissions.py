@@ -10,8 +10,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+PACKAGE_HEADER = re.compile(r"^package:\\s*name=['\\\"][^'\\\"]+['\\\"]", re.MULTILINE)
 INTERNET_PERMISSION = re.compile(
-    r"uses-permission(?:-sdk-\d+)?:\s*name=['\"]android\.permission\.INTERNET['\"]"
+    r"uses-permission(?:-sdk-\\d+)?:\\s*name=['\\\"]android\\.permission\\.INTERNET['\\\"]"
 )
 
 
@@ -37,6 +38,10 @@ def audit(apk: Path, aapt: Path) -> dict[str, object]:
         raise RuntimeError(f"aapt permission inspection failed: {detail}")
 
     permissions = completed.stdout
+    # aapt must identify the package before an empty permission list can mean
+    # "no INTERNET permission". Exit code zero alone is not sufficient evidence.
+    if not PACKAGE_HEADER.search(permissions):
+        raise RuntimeError("aapt permission inspection returned no recognizable package header")
     if INTERNET_PERMISSION.search(permissions):
         raise PermissionError("FAIL: final APK requests android.permission.INTERNET")
 
