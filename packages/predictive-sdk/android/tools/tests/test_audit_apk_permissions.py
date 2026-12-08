@@ -45,6 +45,21 @@ EOF
         with self.assertRaisesRegex(RuntimeError, "inspection-failed"):
             audit(self.apk, self.aapt)
 
+
+    def test_rejects_successful_but_unrecognized_aapt_output(self):
+        self.fake_aapt("printf 'inspection produced no package inventory\\n'\\n")
+        with self.assertRaisesRegex(RuntimeError, "no recognizable package header"):
+            audit(self.apk, self.aapt)
+
+    def test_rejects_sdk_scoped_internet_permission(self):
+        self.fake_aapt("""cat <<'EOF'
+package: name='example.app'
+uses-permission-sdk-23: name='android.permission.INTERNET'
+EOF
+""")
+        with self.assertRaises(PermissionError):
+            audit(self.apk, self.aapt)
+
     def test_rejects_missing_apk(self):
         with self.assertRaisesRegex(ValueError, "APK does not exist"):
             audit(self.root / "missing.apk", self.aapt)
