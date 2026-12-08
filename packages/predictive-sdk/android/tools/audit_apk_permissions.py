@@ -10,9 +10,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-PACKAGE_HEADER = re.compile(r"^package:\\s*name=['\\\"][^'\\\"]+['\\\"]", re.MULTILINE)
+PACKAGE_HEADER = re.compile(r"^package:\s*name=['\"][^'\"]+['\"]", re.MULTILINE)
 INTERNET_PERMISSION = re.compile(
-    r"uses-permission(?:-sdk-\\d+)?:\\s*name=['\\\"]android\\.permission\\.INTERNET['\\\"]"
+    r"uses-permission(?:-sdk-\d+)?:\s*name=['\"]android\.permission\.INTERNET['\"]"
 )
 
 
