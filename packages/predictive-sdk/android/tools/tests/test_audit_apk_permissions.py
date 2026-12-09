@@ -22,21 +22,29 @@ class ApkPermissionAuditTests(unittest.TestCase):
         self.aapt.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         self.aapt.chmod(0o755)
 
-    def test_passes_without_internet_permission_and_emits_hashed_receipt(self):
-        self.fake_aapt("""cat <<'EOF'
-package: name='example.app'
-EOF
-""")
+    def test_passes_with_real_aapt_package_header_and_no_internet_permission(self):
+        self.fake_aapt("printf '%s\\n' 'package: example.app'\n")
         receipt = audit(self.apk, self.aapt)
         self.assertTrue(receipt["internet_permission_absent"])
         self.assertEqual(receipt["qualification"], "PARTIAL_PERMISSION_CHECK_ONLY")
         self.assertEqual(len(receipt["apk_sha256"]), 64)
 
+    def test_accepts_badging_style_package_header(self):
+        self.fake_aapt("printf '%s\\n' \"package: name='example.app'\"\n")
+        self.assertTrue(audit(self.apk, self.aapt)["internet_permission_absent"])
+
     def test_rejects_internet_permission(self):
-        self.fake_aapt("""cat <<'EOF'
-uses-permission: name='android.permission.INTERNET'
-EOF
-""")
+        self.fake_aapt("printf '%s\\n' 'package: example.app' \"uses-permission: name='android.permission.INTERNET'\"\n")
+        with self.assertRaises(PermissionError):
+            audit(self.apk, self.aapt)
+
+    def test_rejects_unquoted_aapt_permission_format(self):
+        self.fake_aapt("printf '%s\\n' 'package: example.app' 'uses-permission: android.permission.INTERNET'\n")
+        with self.assertRaises(PermissionError):
+            audit(self.apk, self.aapt)
+
+    def test_rejects_sdk_scoped_internet_permission(self):
+        self.fake_aapt("printf '%s\\n' 'package: example.app' 'uses-permission-sdk-23: name=android.permission.INTERNET'\n")
         with self.assertRaises(PermissionError):
             audit(self.apk, self.aapt)
 
@@ -45,19 +53,9 @@ EOF
         with self.assertRaisesRegex(RuntimeError, "inspection-failed"):
             audit(self.apk, self.aapt)
 
-
     def test_rejects_successful_but_unrecognized_aapt_output(self):
-        self.fake_aapt("printf 'inspection produced no package inventory\\n'\\n")
+        self.fake_aapt("printf 'inspection produced no package inventory\\n'\n")
         with self.assertRaisesRegex(RuntimeError, "no recognizable package header"):
-            audit(self.apk, self.aapt)
-
-    def test_rejects_sdk_scoped_internet_permission(self):
-        self.fake_aapt("""cat <<'EOF'
-package: name='example.app'
-uses-permission-sdk-23: name='android.permission.INTERNET'
-EOF
-""")
-        with self.assertRaises(PermissionError):
             audit(self.apk, self.aapt)
 
     def test_rejects_missing_apk(self):
