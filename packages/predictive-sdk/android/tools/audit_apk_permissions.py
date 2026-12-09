@@ -10,14 +10,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-# `aapt dump permissions` commonly prints "package: com.example.app";
-# other tooling may print the badging-style "package: name='com.example.app'".
+# aapt dump permissions normally prints "package: com.example.app".
+# Accept badging-style output too, but require a real package identity.
 PACKAGE_HEADER = re.compile(
-    r"^package:\\s+(?:name=['\"][^'\"]+['\"]|[A-Za-z0-9_][A-Za-z0-9_.]*)\\s*$",
+    r"^package:\s+(?:name=['\"][^'\"]+['\"]|[A-Za-z0-9_][A-Za-z0-9_.]*)\s*$",
     re.MULTILINE,
 )
 INTERNET_PERMISSION = re.compile(
-    r"uses-permission(?:-sdk-\\d+)?:\\s*(?:name=)?['\"]?android\\.permission\\.INTERNET['\"]?(?![A-Za-z0-9_.])"
+    r"uses-permission(?:-sdk-\d+)?:\s*(?:name=)?['\"]?android\.permission\.INTERNET['\"]?(?![A-Za-z0-9_.])"
 )
 
 
@@ -43,8 +43,6 @@ def audit(apk: Path, aapt: Path) -> dict[str, object]:
         raise RuntimeError(f"aapt permission inspection failed: {detail}")
 
     permissions = completed.stdout
-    # Exit code zero alone is insufficient: require a recognizable package
-    # identity before an empty permission list can be interpreted as clean.
     if not PACKAGE_HEADER.search(permissions):
         raise RuntimeError("aapt permission inspection returned no recognizable package header")
     if INTERNET_PERMISSION.search(permissions):
