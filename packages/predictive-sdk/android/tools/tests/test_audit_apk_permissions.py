@@ -30,11 +30,11 @@ class ApkPermissionAuditTests(unittest.TestCase):
         self.assertEqual(len(receipt["apk_sha256"]), 64)
 
     def test_accepts_badging_style_package_header(self):
-        self.fake_aapt("printf '%s\\n' \"package: name='example.app'\"\n")
+        self.fake_aapt("printf '%s\\n' \\"package: name='example.app'\\"\n")
         self.assertTrue(audit(self.apk, self.aapt)["internet_permission_absent"])
 
     def test_rejects_internet_permission(self):
-        self.fake_aapt("printf '%s\\n' 'package: example.app' \"uses-permission: name='android.permission.INTERNET'\"\n")
+        self.fake_aapt("printf '%s\\n' 'package: example.app' \\"uses-permission: name='android.permission.INTERNET'\\"\n")
         with self.assertRaises(PermissionError):
             audit(self.apk, self.aapt)
 
@@ -57,6 +57,16 @@ class ApkPermissionAuditTests(unittest.TestCase):
         self.fake_aapt("printf 'inspection produced no package inventory\\n'\n")
         with self.assertRaisesRegex(RuntimeError, "no recognizable package header"):
             audit(self.apk, self.aapt)
+
+    def test_rejects_aapt_timeout(self):
+        self.fake_aapt("sleep 2\nprintf '%s\\n' 'package: example.app'\n")
+        with self.assertRaisesRegex(RuntimeError, "exceeded 0.01s timeout"):
+            audit(self.apk, self.aapt, timeout_seconds=0.01)
+
+    def test_rejects_nonpositive_timeout(self):
+        self.fake_aapt("printf '%s\\n' 'package: example.app'\n")
+        with self.assertRaisesRegex(ValueError, "timeout must be positive"):
+            audit(self.apk, self.aapt, timeout_seconds=0)
 
     def test_rejects_missing_apk(self):
         with self.assertRaisesRegex(ValueError, "APK does not exist"):
