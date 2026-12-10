@@ -19,25 +19,34 @@ PACKAGE_HEADER = re.compile(
 INTERNET_PERMISSION = re.compile(
     r"uses-permission(?:-sdk-\d+)?:\s*(?:name=)?['\"]?android\.permission\.INTERNET['\"]?(?![A-Za-z0-9_.])"
 )
+AAPT_TIMEOUT_SECONDS = 30
 
 
-def audit(apk: Path, aapt: Path) -> dict[str, object]:
+def audit(apk: Path, aapt: Path, *, timeout_seconds: float = AAPT_TIMEOUT_SECONDS) -> dict[str, object]:
     if not apk.is_file():
         raise ValueError(f"APK does not exist: {apk}")
     if not aapt.is_file() or not aapt.stat().st_mode & 0o111:
         raise ValueError(f"aapt is missing or not executable: {aapt}")
+    if timeout_seconds <= 0:
+        raise ValueError("aapt timeout must be positive")
 
     digest = hashlib.sha256()
     with apk.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
 
-    completed = subprocess.run(
-        [str(aapt), "dump", "permissions", str(apk)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
+    try:
+        completed = subprocess.run(
+            [str(aapt), "dump", "permissions", str(apk)],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"aapt permission inspection exceeded {timeout_seconds:g}s timeout"
+        ) from exc
     if completed.returncode != 0:
         detail = completed.stderr.strip() or f"exit status {completed.returncode}"
         raise RuntimeError(f"aapt permission inspection failed: {detail}")
