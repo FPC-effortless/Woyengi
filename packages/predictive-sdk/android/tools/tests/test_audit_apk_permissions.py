@@ -65,8 +65,15 @@ class ApkPermissionAuditTests(unittest.TestCase):
 
     def test_rejects_nonpositive_timeout(self):
         self.fake_aapt("printf '%s\\n' 'package: example.app'\n")
-        with self.assertRaisesRegex(ValueError, "timeout must be positive"):
+        with self.assertRaisesRegex(ValueError, "timeout must be a finite positive number"):
             audit(self.apk, self.aapt, timeout_seconds=0)
+
+    def test_rejects_nonfinite_or_non_numeric_timeout(self):
+        self.fake_aapt("printf '%s\\n' 'package: example.app'\n")
+        for value in (float("nan"), float("inf"), float("-inf"), True):
+            with self.subTest(timeout=value):
+                with self.assertRaisesRegex(ValueError, "finite positive number"):
+                    audit(self.apk, self.aapt, timeout_seconds=value)
 
     def test_rejects_missing_apk(self):
         with self.assertRaisesRegex(ValueError, "APK does not exist"):
