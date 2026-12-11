@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import subprocess
 import sys
@@ -27,8 +28,12 @@ def audit(apk: Path, aapt: Path, *, timeout_seconds: float = AAPT_TIMEOUT_SECOND
         raise ValueError(f"APK does not exist: {apk}")
     if not aapt.is_file() or not aapt.stat().st_mode & 0o111:
         raise ValueError(f"aapt is missing or not executable: {aapt}")
-    if timeout_seconds <= 0:
-        raise ValueError("aapt timeout must be positive")
+    if (
+        type(timeout_seconds) not in (int, float)
+        or not math.isfinite(timeout_seconds)
+        or timeout_seconds <= 0
+    ):
+        raise ValueError("aapt timeout must be a finite positive number")
 
     digest = hashlib.sha256()
     with apk.open("rb") as stream:
