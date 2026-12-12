@@ -6,6 +6,7 @@ on:
       - main
       - fix/me111-native-port-descriptors-20261122
       - feat/me111-android-asset-gate-20261125
+      - feat/me111-android-local-runtime-20261129
     paths:
       - 'packages/predictive-sdk/android/**'
       - '.github/workflows/woyengi-me111-android-runtime.yml'
