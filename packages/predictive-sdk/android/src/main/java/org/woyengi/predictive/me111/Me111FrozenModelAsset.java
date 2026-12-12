@@ -30,6 +30,68 @@ public final class Me111FrozenModelAsset {
         return readAndVerify(input, MODEL_SHA256, MAX_MODEL_BYTES);
     }
 
+    /**
+     * Verify the frozen asset with a bounded streaming digest and no model-sized
+     * byte-array allocation. The caller retains ownership of the input stream.
+     */
+    public static void verifyFrozen(InputStream input) throws IOException {
+        verifyAndDigest(input, MODEL_SHA256, MAX_MODEL_BYTES);
+    }
+
+    static String verifyAndDigest(InputStream input, String expectedSha256,
+                                   int maximumBytes) throws IOException {
+        if (input == null) {
+            throw new IllegalArgumentException("model asset stream is required");
+        }
+        byte[] expected = parseSha256(expectedSha256);
+        if (maximumBytes <= 0 || maximumBytes > MAX_MODEL_BYTES) {
+            throw new IllegalArgumentException("maximum model size must be within the frozen asset bound");
+        }
+
+        final MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is unavailable", impossible);
+        }
+
+        byte[] buffer = new byte[BUFFER_BYTES];
+        int total = 0;
+        while (true) {
+            int count = input.read(buffer, 0, buffer.length);
+            if (count < 0) {
+                break;
+            }
+            if (count == 0) {
+                // Make progress even for a nonconforming stream that returns zero.
+                int one = input.read();
+                if (one < 0) {
+                    break;
+                }
+                if (total == maximumBytes) {
+                    throw new IOException("ME111 model asset exceeds size limit");
+                }
+                digest.update((byte) one);
+                total++;
+                continue;
+            }
+            if (count > maximumBytes - total) {
+                throw new IOException("ME111 model asset exceeds size limit");
+            }
+            digest.update(buffer, 0, count);
+            total += count;
+        }
+        if (total == 0) {
+            throw new IOException("ME111 model asset is empty");
+        }
+
+        byte[] actual = digest.digest();
+        if (!MessageDigest.isEqual(expected, actual)) {
+            throw new SecurityException("frozen ME111 ONNX SHA-256 mismatch");
+        }
+        return toHex(actual);
+    }
+
     static VerifiedModel readAndVerify(InputStream input, String expectedSha256,
                                        int maximumBytes) throws IOException {
         if (input == null) {
