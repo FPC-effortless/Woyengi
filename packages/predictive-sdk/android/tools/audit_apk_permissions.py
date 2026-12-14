@@ -28,11 +28,17 @@ def audit(apk: Path, aapt: Path, *, timeout_seconds: float = AAPT_TIMEOUT_SECOND
         raise ValueError(f"APK does not exist: {apk}")
     if not aapt.is_file() or not aapt.stat().st_mode & 0o111:
         raise ValueError(f"aapt is missing or not executable: {aapt}")
-    if (
-        type(timeout_seconds) not in (int, float)
-        or not math.isfinite(timeout_seconds)
-        or timeout_seconds <= 0
-    ):
+    try:
+        finite_timeout = (
+            type(timeout_seconds) in (int, float)
+            and math.isfinite(timeout_seconds)
+            and timeout_seconds > 0
+        )
+    except OverflowError:
+        # math.isfinite converts integers to float; an enormous integer can
+        # overflow that conversion. It is not a usable subprocess timeout.
+        finite_timeout = False
+    if not finite_timeout:
         raise ValueError("aapt timeout must be a finite positive number")
 
     digest = hashlib.sha256()
