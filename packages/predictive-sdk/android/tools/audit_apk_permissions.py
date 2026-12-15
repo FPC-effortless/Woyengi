@@ -35,8 +35,6 @@ def audit(apk: Path, aapt: Path, *, timeout_seconds: float = AAPT_TIMEOUT_SECOND
             and timeout_seconds > 0
         )
     except OverflowError:
-        # math.isfinite converts integers to float; an enormous integer can
-        # overflow that conversion. It is not a usable subprocess timeout.
         finite_timeout = False
     if not finite_timeout:
         raise ValueError("aapt timeout must be a finite positive number")
@@ -83,9 +81,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apk", required=True, type=Path)
     parser.add_argument("--aapt", required=True, type=Path)
+    parser.add_argument(
+        "--timeout-seconds",
+        type=float,
+        default=AAPT_TIMEOUT_SECONDS,
+        help=f"maximum aapt execution time (default: {AAPT_TIMEOUT_SECONDS}s)",
+    )
     args = parser.parse_args()
     try:
-        receipt = audit(args.apk, args.aapt)
+        receipt = audit(args.apk, args.aapt, timeout_seconds=args.timeout_seconds)
     except (OSError, ValueError, RuntimeError, PermissionError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
