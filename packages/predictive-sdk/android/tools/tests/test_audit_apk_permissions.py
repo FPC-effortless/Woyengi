@@ -1,9 +1,13 @@
+import contextlib
+import io
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import audit_apk_permissions as auditor
 from audit_apk_permissions import audit
 
 
@@ -79,6 +83,16 @@ class ApkPermissionAuditTests(unittest.TestCase):
         self.fake_aapt("printf '%s\\n' 'package: example.app'\n")
         with self.assertRaisesRegex(ValueError, "finite positive number"):
             audit(self.apk, self.aapt, timeout_seconds=10**1000)
+
+    def test_cli_passes_explicit_timeout_to_audit(self):
+        with patch.object(sys, "argv", [
+            "audit_apk_permissions.py",
+            "--apk", str(self.apk),
+            "--aapt", str(self.aapt),
+            "--timeout-seconds", "0.25",
+        ]), patch.object(auditor, "audit", return_value={"qualification": "PARTIAL_PERMISSION_CHECK_ONLY"}) as mocked, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(auditor.main(), 0)
+        mocked.assert_called_once_with(self.apk, self.aapt, timeout_seconds=0.25)
 
     def test_rejects_missing_apk(self):
         with self.assertRaisesRegex(ValueError, "APK does not exist"):
