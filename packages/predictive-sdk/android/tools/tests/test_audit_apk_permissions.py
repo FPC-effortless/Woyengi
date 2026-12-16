@@ -96,7 +96,7 @@ class ApkPermissionAuditTests(unittest.TestCase):
 
     def test_cli_rejects_invalid_timeouts_before_running_aapt(self):
         marker = self.root / "aapt-was-run"
-        self.fake_aapt(f"touch '{marker}'\\nprintf '%s\\\\n' 'package: example.app'\\n")
+        self.fake_aapt(f"touch '{marker}'\n")
         for value in ("0", "nan", "inf", "-inf"):
             with self.subTest(timeout=value):
                 stderr = io.StringIO()
