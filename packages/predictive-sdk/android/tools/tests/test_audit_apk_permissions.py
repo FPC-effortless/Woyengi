@@ -94,6 +94,22 @@ class ApkPermissionAuditTests(unittest.TestCase):
             self.assertEqual(auditor.main(), 0)
         mocked.assert_called_once_with(self.apk, self.aapt, timeout_seconds=0.25)
 
+    def test_cli_rejects_invalid_timeouts_before_running_aapt(self):
+        marker = self.root / "aapt-was-run"
+        self.fake_aapt(f"touch '{marker}'\\nprintf '%s\\\\n' 'package: example.app'\\n")
+        for value in ("0", "nan", "inf", "-inf"):
+            with self.subTest(timeout=value):
+                stderr = io.StringIO()
+                with patch.object(sys, "argv", [
+                    "audit_apk_permissions.py",
+                    "--apk", str(self.apk),
+                    "--aapt", str(self.aapt),
+                    "--timeout-seconds", value,
+                ]), contextlib.redirect_stderr(stderr):
+                    self.assertEqual(auditor.main(), 1)
+                self.assertIn("finite positive number", stderr.getvalue())
+                self.assertFalse(marker.exists(), "invalid timeout must fail before launching aapt")
+
     def test_rejects_missing_apk(self):
         with self.assertRaisesRegex(ValueError, "APK does not exist"):
             audit(self.root / "missing.apk", self.aapt)
