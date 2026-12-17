@@ -104,7 +104,7 @@ class ApkPermissionAuditTests(unittest.TestCase):
                     "audit_apk_permissions.py",
                     "--apk", str(self.apk),
                     "--aapt", str(self.aapt),
-                    "--timeout-seconds", value,
+                    "--timeout-seconds=" + value,
                 ]), contextlib.redirect_stderr(stderr):
                     self.assertEqual(auditor.main(), 1)
                 self.assertIn("finite positive number", stderr.getvalue())
