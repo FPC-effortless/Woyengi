@@ -92,3 +92,34 @@ Copy this section for each run. Keep failed and inconclusive runs.
 ## Release boundary
 
 No pilot or device-ready claim is permitted until all required physical gates have exact-artifact evidence and independent review. iOS and embedded targets require separate device-specific records. No model is to be merged, deployed, or represented as certified by this document.
+
+
+## Measurement procedure (required for comparable device runs)
+
+The following procedure makes the raw measurements interpretable. It does not set a performance pass threshold; product owners must approve numerical acceptance limits before a confirmatory run, not after seeing results.
+
+### Run controls
+
+Record Android build fingerprint, ABI, battery state, charging status, battery temperature, thermal status, ambient conditions if available, screen state/brightness, power profile, and whether other applications were active. Reboot or document why not. Record whether the run is cold-start or warm-start; never combine the two populations.
+
+Use the same hashed input sequence and identical state-reset policy for reference and device runs. Separate session construction, first inference, warm-up, and steady-state measurements. Retain every raw sample and any failed invocation. Do not remove outliers unless a predeclared exclusion rule identifies a measurement fault; report excluded samples and reasons.
+
+### Latency
+
+Measure end-to-end time for the product boundary: input validation and preprocessing, local inference, state update/persistence, and output materialization. Also record inference-only timing as a diagnostic, never as a substitute for end-to-end latency. Use a monotonic clock. Record warm-up count and at least 100 steady-state samples per condition; publish the raw ordered samples and calculate p50/p95 using the nearest-rank method. Report cold-start/session-construction latency separately. Run at least three independent repetitions and retain each repetition rather than pooling away run-to-run variation.
+
+### Memory
+
+Measure the consuming process, not just the ONNX tensor buffers. Record baseline before model/session creation, peak during session creation and inference, and post-run resident memory. State the Android measurement source/tool, sampling interval and units. Include model asset loading and recurrent-state allocations in the observation window.
+
+### Energy and thermal effects
+
+Do not infer energy from battery percentage alone. Prefer a calibrated external power measurement; otherwise identify the exact device telemetry source and label the result as an estimate with its limitations. Record idle baseline and workload duration under the same screen, radio and thermal conditions. Report raw readings, integration method, units and uncertainty. Stop and repeat a run if Android thermal throttling or a material thermal-state transition occurs; preserve the original run and its status.
+
+### Airplane mode and network observation
+
+Enable airplane mode before force-stopping and launching the app. Record the state of Wi-Fi and Bluetooth separately because airplane mode behavior can vary by device and user settings. Capture network observations from before launch through repeated inference, process termination and offline restart. Record attempted connections as well as successful traffic; any unexplained attempt is a failure requiring investigation, not something to hide by disabling connectivity after launch.
+
+### Numerical parity
+
+Freeze the reference outputs, test input order, preprocessing version, model digest, runtime version and tolerances before the device run. Compare all six location and twelve scale outputs at every tested step, plus recurrent state where the interface exposes it. Report max absolute error, max relative error, per-output error distribution and the first divergent step. NaN, infinity, missing output, or state divergence is a failure. Do not choose tolerances after inspecting device results.
