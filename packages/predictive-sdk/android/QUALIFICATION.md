@@ -123,3 +123,15 @@ Enable airplane mode before force-stopping and launching the app. Record the sta
 ### Numerical parity
 
 Freeze the reference outputs, test input order, preprocessing version, model digest, runtime version and tolerances before the device run. Compare all six location and twelve scale outputs at every tested step, plus recurrent state where the interface exposes it. Report max absolute error, max relative error, per-output error distribution and the first divergent step. NaN, infinity, missing output, or state divergence is a failure. Do not choose tolerances after inspecting device results.
+
+
+## Reproducible latency summary helper
+
+After collecting the ordered end-to-end samples described above, retain the original CSV unchanged with a single `sample_ms` column. Run the standard-library helper:
+
+```bash
+python packages/predictive-sdk/android/tools/latency_summary.py /path/to/retained-samples.csv
+python -m unittest discover -s packages/predictive-sdk/android/tools/tests -p 'test_latency_summary.py' -v
+```
+
+The helper requires at least 100 finite, positive samples and reports min/max plus nearest-rank p50/p95. It never trims outliers or changes the input file. It is a calculation utility only: it does not collect device timings, define pass thresholds, verify device identity, or qualify the APK. Keep cold-start, warm-up, and each independent repetition in separate CSV files; do not combine populations.
