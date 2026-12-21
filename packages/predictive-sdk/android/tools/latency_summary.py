@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarize retained Android latency samples without trimming observations.
 
-Input CSV must contain one column named sample_ms and at least 100 rows.
+Input CSV must contain exactly one column named sample_ms and at least 100 rows.
 Percentiles use the nearest-rank definition: sorted[ceil(p*n)-1].
 This tool does not establish a performance pass threshold or device qualification.
 """
@@ -18,10 +18,12 @@ from pathlib import Path
 def summarize(path: Path) -> dict[str, float | int]:
     with path.open("r", encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
-        if reader.fieldnames is None or reader.fieldnames.count("sample_ms") != 1:
-            raise ValueError("CSV must contain exactly one sample_ms column")
+        if reader.fieldnames != ["sample_ms"]:
+            raise ValueError("CSV must contain exactly one column named sample_ms")
         values: list[float] = []
         for line, row in enumerate(reader, start=2):
+            if None in row:
+                raise ValueError(f"line {line}: unexpected extra CSV fields")
             raw = row.get("sample_ms")
             try:
                 value = float(raw) if raw is not None else math.nan
