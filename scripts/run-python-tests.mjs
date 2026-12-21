@@ -39,9 +39,19 @@ if (python === undefined) {
   process.exit(1);
 }
 
-const result = spawnSync(
-  python,
-  ["-m", "unittest", "discover", "-s", "packages/sdk-python/tests", "-v"],
-  { stdio: "inherit" },
-);
-process.exit(result.status ?? 1);
+const testDirectories = [
+  "packages/sdk-python/tests",
+  "packages/predictive-sdk/android/tools/tests",
+];
+
+for (const testDirectory of testDirectories) {
+  process.stdout.write(`\nRunning Python tests: ${testDirectory}\n`);
+  const result = spawnSync(
+    python,
+    ["-m", "unittest", "discover", "-s", testDirectory, "-v"],
+    { stdio: "inherit" },
+  );
+  if (result.status !== 0) {
+    process.exit(result.status ?? 1);
+  }
+}
