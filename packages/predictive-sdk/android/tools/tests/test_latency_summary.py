@@ -38,7 +38,27 @@ class LatencySummaryTests(unittest.TestCase):
     def test_rejects_missing_column(self):
         path = self.write_samples(range(1, 101))
         path.write_text("latency\n" + "\n".join(["1"] * 100), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "sample_ms"):
+        with self.assertRaisesRegex(ValueError, "exactly one column"):
+            summarize(path)
+
+    def test_rejects_unexpected_header_columns(self):
+        path = self.write_samples(range(1, 101))
+        path.write_text(
+            "sample_ms,device_id\n" + "\n".join(f"{i},phone" for i in range(1, 101)),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "exactly one column"):
+            summarize(path)
+
+    def test_rejects_extra_cells_in_data_rows(self):
+        path = self.write_samples(range(1, 101))
+        path.write_text(
+            "sample_ms\n" + "\n".join(
+                f"{i},unexpected" if i == 50 else str(i) for i in range(1, 101)
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "extra CSV fields"):
             summarize(path)
 
 
