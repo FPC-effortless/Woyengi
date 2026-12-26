@@ -69,7 +69,7 @@ class LatencySummaryTests(unittest.TestCase):
     def test_rejects_malformed_quoted_csv(self):
         path = self.write_samples(range(1, 101))
         path.write_text(
-            "sample_ms\\n" + "\\n".join(
+            "sample_ms\n" + "\n".join(
                 '"unterminated' if i == 50 else str(i) for i in range(1, 101)
             ),
             encoding="utf-8",
