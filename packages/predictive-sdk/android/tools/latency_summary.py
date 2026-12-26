@@ -17,7 +17,7 @@ from pathlib import Path
 
 def summarize(path: Path) -> dict[str, float | int]:
     with path.open("r", encoding="utf-8", newline="") as stream:
-        reader = csv.DictReader(stream)
+        reader = csv.DictReader(stream, strict=True)
         if reader.fieldnames != ["sample_ms"]:
             raise ValueError("CSV must contain exactly one column named sample_ms")
         values: list[float] = []
