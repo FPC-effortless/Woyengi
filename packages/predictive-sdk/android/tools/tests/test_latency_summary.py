@@ -65,6 +65,18 @@ class LatencySummaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly one column"):
             summarize(path)
 
+
+    def test_rejects_malformed_quoted_csv(self):
+        path = self.write_samples(range(1, 101))
+        path.write_text(
+            "sample_ms\\n" + "\\n".join(
+                '"unterminated' if i == 50 else str(i) for i in range(1, 101)
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaises(csv.Error):
+            summarize(path)
+
     def test_rejects_extra_cells_in_data_rows(self):
         path = self.write_samples(range(1, 101))
         path.write_text(
