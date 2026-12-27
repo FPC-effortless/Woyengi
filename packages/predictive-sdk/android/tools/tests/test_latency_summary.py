@@ -66,6 +66,16 @@ class LatencySummaryTests(unittest.TestCase):
             summarize(path)
 
 
+    def test_rejects_blank_data_rows(self):
+        path = self.write_samples(range(1, 101))
+        path.write_text(
+            "sample_ms\\n" + "\\n".join(str(i) for i in range(1, 51))
+            + "\\n\\n" + "\\n".join(str(i) for i in range(51, 101)),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "empty CSV row"):
+            summarize(path)
+
     def test_rejects_malformed_quoted_csv(self):
         path = self.write_samples(range(1, 101))
         path.write_text(
