@@ -17,16 +17,23 @@ from pathlib import Path
 
 def summarize(path: Path) -> dict[str, float | int]:
     with path.open("r", encoding="utf-8", newline="") as stream:
-        reader = csv.DictReader(stream, strict=True)
-        if reader.fieldnames != ["sample_ms"]:
+        reader = csv.reader(stream, strict=True)
+        try:
+            header = next(reader)
+        except StopIteration as exc:
+            raise ValueError("CSV must contain exactly one column named sample_ms") from exc
+        if header != ["sample_ms"]:
             raise ValueError("CSV must contain exactly one column named sample_ms")
         values: list[float] = []
-        for line, row in enumerate(reader, start=2):
-            if None in row:
+        for row in reader:
+            line = reader.line_num
+            if not row:
+                raise ValueError(f"line {line}: empty CSV row")
+            if len(row) != 1:
                 raise ValueError(f"line {line}: unexpected extra CSV fields")
-            raw = row.get("sample_ms")
+            raw = row[0]
             try:
-                value = float(raw) if raw is not None else math.nan
+                value = float(raw)
             except ValueError as exc:
                 raise ValueError(f"line {line}: sample_ms is not numeric") from exc
             if not math.isfinite(value) or value <= 0:
