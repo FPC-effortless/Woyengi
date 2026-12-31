@@ -4,9 +4,9 @@ on:
   push:
     branches:
       - main
+  # Run on every PR target, including stacked feature branches. Restricting
+  # this event to main silently skipped CI for PRs based on another open PR.
   pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -85,7 +85,11 @@ jobs:
           WOYENGI_API_TOKEN: ci-only-token-123456789
           WOYENGI_DATA_DIR: /data
         run: |
-          container_id="$(docker run --detach             --env WOYENGI_API_TOKEN             --env WOYENGI_DATA_DIR             --publish 127.0.0.1:8080:8080             woyengi-ci)"
+          container_id="$(docker run --detach \
+            --env WOYENGI_API_TOKEN \
+            --env WOYENGI_DATA_DIR \
+            --publish 127.0.0.1:8080:8080 \
+            woyengi-ci)"
           cleanup() {
             docker logs "$container_id" || true
             docker rm --force "$container_id" >/dev/null 2>&1 || true
